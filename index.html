@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiliPass AI · MVP 초안</title>
+<style>
+  :root{
+    --bg:#050505; --panel:#0d0f0d; --panel2:#121512; --line:#1f2a1f;
+    --neon:#39ff14; --neon-dim:#2bc010; --neon-soft:rgba(57,255,20,.12);
+    --text:#e8f5e4; --muted:#8a9a86; --warn:#ffd23f; --bad:#ff4d4d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;line-height:1.55}
+  a{color:var(--neon)}
+  header{position:sticky;top:0;z-index:10;background:rgba(5,5,5,.92);backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line)}
+  .bar{max-width:1080px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:20px}
+  .logo{font-weight:800;letter-spacing:.5px;font-size:20px;cursor:pointer;white-space:nowrap}
+  .logo b{color:var(--neon);text-shadow:0 0 12px rgba(57,255,20,.6)}
+  .steps{display:flex;gap:6px;flex:1;justify-content:flex-end;flex-wrap:wrap}
+  .stepchip{font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);cursor:pointer;background:none;font-family:inherit}
+  .stepchip.active{border-color:var(--neon);color:var(--neon);box-shadow:0 0 10px rgba(57,255,20,.35) inset}
+  .stepchip.done{color:var(--text);border-color:var(--neon-dim)}
+  .stepchip.done::before{content:"✓ ";color:var(--neon)}
+  main{max-width:1080px;margin:0 auto;padding:32px 24px 80px}
+  .screen{display:none;animation:fade .25s ease}
+  .screen.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+  h1{font-size:44px;line-height:1.15;margin:0 0 12px}
+  h2{font-size:26px;margin:0 0 6px}
+  h3{font-size:17px;margin:0 0 10px}
+  .neon{color:var(--neon);text-shadow:0 0 16px rgba(57,255,20,.55)}
+  .muted{color:var(--muted)}
+  .kicker{font-size:13px;letter-spacing:2px;color:var(--neon);text-transform:uppercase;margin-bottom:8px}
+  .hero{padding:56px 0 24px;position:relative}
+  .hero::after{content:"";position:absolute;right:-40px;top:10px;width:360px;height:360px;border-radius:50%;
+    background:radial-gradient(circle,rgba(57,255,20,.18),transparent 65%);pointer-events:none}
+  .btn{display:inline-flex;align-items:center;gap:8px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;
+    padding:12px 22px;border-radius:10px;border:1px solid var(--neon);background:var(--neon);color:#031a00;transition:.15s}
+  .btn:hover{box-shadow:0 0 22px rgba(57,255,20,.6)}
+  .btn.ghost{background:transparent;color:var(--neon)}
+  .btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:820px){.g2,.g3,.g4{grid-template-columns:1fr} h1{font-size:32px}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .card.hl{border-color:var(--neon-dim);box-shadow:0 0 0 1px rgba(57,255,20,.15),0 0 24px rgba(57,255,20,.08)}
+  .num{font-size:12px;font-weight:800;color:#031a00;background:var(--neon);border-radius:6px;padding:2px 8px;display:inline-block;margin-bottom:10px}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .nav{margin-top:28px;display:flex;justify-content:space-between;gap:12px}
+  label.field{display:block;font-size:13px;color:var(--muted);margin-bottom:12px}
+  input[type=text],select,textarea{width:100%;margin-top:4px;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:10px 12px;font-family:inherit;font-size:14px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--neon)}
+  .check{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;cursor:pointer;background:var(--panel2)}
+  .check input{accent-color:var(--neon);width:18px;height:18px;margin-top:2px}
+  .check.on{border-color:var(--neon-dim)}
+  .doc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+  .doc:last-child{border-bottom:none}
+  .tag{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid;white-space:nowrap}
+  .ok{color:var(--neon);border-color:var(--neon-dim);background:var(--neon-soft)}
+  .warn{color:var(--warn);border-color:rgba(255,210,63,.5);background:rgba(255,210,63,.08)}
+  .bad{color:var(--bad);border-color:rgba(255,77,77,.5);background:rgba(255,77,77,.08)}
+  .upl{font-size:12px;padding:5px 10px;border-radius:6px;border:1px dashed var(--neon-dim);color:var(--neon);background:none;cursor:pointer;font-family:inherit}
+  .result{display:none}
+  .result.on{display:block;animation:fade .3s ease}
+  .loader{display:none;align-items:center;gap:10px;color:var(--neon);margin:16px 0;font-size:14px}
+  .loader.on{display:flex}
+  .spin{width:16px;height:16px;border:2px solid var(--neon-soft);border-top-color:var(--neon);border-radius:50%;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .draft{background:#070907;border:1px solid var(--line);border-left:3px solid var(--neon);border-radius:8px;padding:14px 16px;font-size:14px;white-space:pre-wrap}
+  .slider{margin-bottom:16px}
+  .slider .row{font-size:14px}
+  input[type=range]{width:100%;accent-color:var(--neon)}
+  .grade{font-size:72px;font-weight:900;line-height:1;color:var(--neon);text-shadow:0 0 28px rgba(57,255,20,.6)}
+  .meter{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+  .meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--neon-dim),var(--neon));box-shadow:0 0 12px var(--neon)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--muted);font-weight:600}
+  tr.me td{color:var(--neon);font-weight:700}
+  ul.clean{margin:0;padding-left:18px} ul.clean li{margin:4px 0}
+  .note{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin-top:14px}
+  .brief{background:#fff;color:#111;border-radius:14px;padding:28px;border-top:8px solid var(--neon)}
+  .brief h3{color:#111;font-size:22px}
+  .brief .bk{font-size:12px;font-weight:800;letter-spacing:1px;color:#1a7a00;margin:14px 0 4px}
+  .brief p,.brief li{font-size:14px;margin:2px 0}
+  .pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:99px;background:#eaffdf;color:#1a7a00;margin-right:6px}
+  footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;text-align:center;padding:18px}
+  @media print{header,footer,.nav,.noprint{display:none!important} body{background:#fff} .screen{display:none!important} #s4{display:block!important} #s4 > *:not(#briefOut){display:none} }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo" onclick="go(0)">Mili<b>Pass</b> AI</div>
+    <nav class="steps" id="chips"></nav>
+  </div>
+</header>
+
+<main>
+<!-- ============ HOME ============ -->
+<section class="screen on" id="s0">
+  <div class="hero">
+    <div class="kicker">국방부 「우수 상용품 시범사용」 지원 도우미</div>
+    <h1>민간 기술이 군에 닿는 길,<br><span class="neon">첫 관문을 넓힌다</span></h1>
+    <p class="muted" style="max-width:620px">신청제품 제안부터 제품설명회까지, 구매계약 직전 6단계를 AI가 점검합니다.
+      대상 품목 검증, 필수 서류 진단, 예상 평가등급, 군 수요자 맞춤 브리핑을 한 흐름으로 이어 드려요.</p>
+    <div class="row" style="margin-top:24px">
+      <button class="btn" onclick="go(1)">아이템 제출 →</button>
+      <span class="muted" style="font-size:13px">시연용 가상 제품 데이터가 미리 채워져 있습니다</span>
+    </div>
+  </div>
+
+  <div class="grid g4" style="margin-top:28px">
+    <div class="card"><span class="num">STEP 1</span><h3>가입·신청 확인</h3><p class="muted" style="font-size:14px;margin:0">공공조달지원센터 가입과 온라인 신청 여부 확인</p></div>
+    <div class="card"><span class="num">STEP 2</span><h3>서류 진단</h3><p class="muted" style="font-size:14px;margin:0">대상·제외 품목, 필수 서류, 진위 진단과 군 특화 서류 초안 생성</p></div>
+    <div class="card"><span class="num">STEP 3</span><h3>평가 검증</h3><p class="muted" style="font-size:14px;margin:0">환산표 기반 예상 등급·점수, 보완점, 직접생산·A/S 증빙 점검</p></div>
+    <div class="card"><span class="num">STEP 4</span><h3>브리핑 생성</h3><p class="muted" style="font-size:14px;margin:0">각 군 수요자 관점의 제품설명회용 브리핑 자료 생성</p></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="row between">
+      <div><span class="neon" style="font-size:34px;font-weight:900">32.5%</span>
+        <span class="muted" style="margin-left:8px">2025년 상반기 신청 160개 제품 중 52개가 서류심사 미통과</span></div>
+      <span class="muted" style="font-size:12px">출처: 국방부 우수 상용품 시범사용 안내문 · 뉴시스(2026.2)</span>
+    </div>
+    <p class="muted" style="font-size:13px;margin:8px 0 0">주요 탈락 사유인 신청대상 제외품목, 기채택 품목, 필수서류 미제출은 사전 점검으로 막을 수 있습니다.</p>
+  </div>
+</section>
+
+<!-- ============ STEP 1 ============ -->
+<section class="screen" id="s1">
+  <div class="kicker">STEP 1 · ① 신청제품 제안</div>
+  <h2>가입·신청 준비 상태를 확인하세요</h2>
+  <p class="muted">신청은 한국조달연구원(KIP) 공공조달지원센터에서 상시 접수합니다.</p>
+
+  <div class="grid g2" style="margin-top:20px">
+    <div>
+      <label class="check" id="c1"><input type="checkbox" onchange="s1Check()"><div><b>공공조달지원센터 기업회원 가입</b><div class="muted" style="font-size:13px">기업회원으로 가입해야 온라인 신청이 가능합니다</div></div></label>
+      <label class="check" id="c2"><input type="checkbox" onchange="s1Check()"><div><b>온라인 신청서 작성 시작</b><div class="muted" style="font-size:13px">신청제품 제안서(온라인) 작성을 시작했나요?</div></div></label>
+      <label class="check" id="c3"><input type="checkbox" onchange="s1Check()"><div><b>이번 공고 접수 기간 확인</b><div class="muted" style="font-size:13px">상시 접수이나 심사 회차별 마감이 있을 수 있습니다</div></div></label>
+    </div>
+    <div class="card">
+      <h3>신청 제품 기본정보 <span class="tag warn" style="margin-left:6px">가상 샘플</span></h3>
+      <label class="field">기업명<input type="text" id="fCompany" value="(주)그린센스메디칼"></label>
+      <label class="field">제품명<input type="text" id="fProduct" value="웨어러블 체온·심박 모니터링 패치 'ThermoGuard'"></label>
+      <label class="field">분야
+        <select id="fField">
+          <option>의무(의료·건강관리)</option><option>의식주(피복·급식·숙영)</option><option>훈련</option><option>행정·소프트웨어</option>
+        </select></label>
+      <label class="field">주요 용도<textarea id="fUse" rows="2">혹한기·혹서기 야외훈련 중 장병의 체온과 심박을 실시간 측정해 저체온증·열사병 위험을 조기 경보</textarea></label>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px" id="s1status"></div>
+  <div class="nav"><button class="btn ghost" onclick="go(0)">← 처음으로</button><button class="btn" onclick="go(2)">서류 진단으로 →</button></div>
+</section>
+
+<!-- ============ STEP 2 ============ -->
+<section class="screen" id="s2">
+  <div class="kicker">STEP 2 · ② 서류심사 대비 · 핵심기능 1</div>
+  <h2>서류를 첨부하면 AI가 진단합니다</h2>
+  <p class="muted">파일 첨부는 시연용이며, 버튼을 누르면 첨부된 것으로 처리됩니다.</p>
+
+  <div class="grid g2" style="margin-top:20px">
+    <div class="card">
+      <h3>제출 서류 첨부</h3>
+      <div id="docList"></div>
+    </div>
+    <div class="card">
+      <h3>AI 진단 항목</h3>
+      <ul class="clean muted" style="font-size:14px">
+        <li>수요자 제안 품목(신청 대상품목) 해당 여부</li>
+        <li>신청제외 대상 여부 (기채택 품목, 제외 품목 등)</li>
+        <li>필수 서류 구비 여부</li>
+        <li>증빙 서류 진위·유효기간 확인</li>
+        <li>군 특화 항목 기반 서류 초안 자동 생성</li>
+      </ul>
+      <button class="btn" style="margin-top:16px" onclick="runDiag()">AI 서류 진단 실행</button>
+      <div class="loader" id="ld2"><div class="spin"></div><span>공고문 기준으로 진단 중…</span></div>
+    </div>
+  </div>
+
+  <div class="result" id="r2">
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card hl"><h3>신청 대상품목</h3><span class="tag ok">해당</span><p class="muted" style="font-size:13px;margin:10px 0 0">전력지원체계 · 의무 분야 상용품으로 분류. 무기체계 아님.</p></div>
+      <div class="card hl"><h3>신청제외 대상</h3><span class="tag ok">해당 없음</span><p class="muted" style="font-size:13px;margin:10px 0 0">기채택 품목 목록 및 제외 품목과 중복되지 않음 (샘플 기준).</p></div>
+      <div class="card hl"><h3>필수 서류</h3><span id="docSummary"></span><p class="muted" style="font-size:13px;margin:10px 0 0" id="docSummaryTxt"></p></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="row between"><h3 style="margin:0">군 특화 항목 서류 초안</h3><span class="tag warn">AI 초안 · 검수 필요</span></div>
+      <p class="muted" style="font-size:13px">신청서 본문의 「군 활용 필요성」과 「차별적 품질·성능(8대 지표)」 초안입니다.</p>
+      <div class="bk" style="font-size:13px;color:var(--neon);margin:12px 0 6px">■ 군 활용 필요성</div>
+      <div class="draft" id="draftNeed"></div>
+      <div class="bk" style="font-size:13px;color:var(--neon);margin:16px 0 6px">■ 차별적 품질·성능 (8대 지표)</div>
+      <table id="kpiTable"><thead><tr><th style="width:22%">지표</th><th>서술 초안</th></tr></thead><tbody></tbody></table>
+      <div class="row" style="margin-top:14px"><button class="btn ghost" onclick="copyDraft()">초안 복사</button><span id="copied" class="muted" style="font-size:13px"></span></div>
+    </div>
+  </div>
+
+  <div class="nav"><button class="btn ghost" onclick="go(1)">← 이전</button><button class="btn" onclick="go(3)">평가 검증으로 →</button></div>
+</section>
+
+<!-- ============ STEP 3 ============ -->
+<section class="screen" id="s3">
+  <div class="kicker">STEP 3 · ③ 대면평가 · ④ 현장실사 대비 · 핵심기능 2</div>
+  <h2>예상 평가등급과 보완점</h2>
+  <p class="muted">영역별 자가진단 점수를 조정하면 예상 등급이 바로 바뀝니다. 대면평가 B등급 이상이면 다음 단계로 넘어갑니다.</p>
+
+  <div class="grid g2" style="margin-top:20px">
+    <div class="card" id="sliders"></div>
+    <div class="card hl">
+      <div class="row between">
+        <div><div class="muted" style="font-size:13px">예상 등급</div><div class="grade" id="gradeOut">-</div></div>
+        <div style="text-align:right"><div class="muted" style="font-size:13px">환산 점수</div><div style="font-size:36px;font-weight:800" id="scoreOut">-</div><div id="passOut"></div></div>
+      </div>
+      <div class="meter" style="margin:16px 0"><i id="meterBar" style="width:0"></i></div>
+      <table id="gradeTable"><thead><tr><th>등급</th><th>점수 구간</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>AI 보완점 제시</h3><ul class="clean" id="tips" style="font-size:14px"></ul></div>
+    <div class="card">
+      <h3>현장실사 대비 · 직접생산·A/S 증빙 점검</h3>
+      <div id="fieldChecks"></div>
+    </div>
+  </div>
+  <div class="note">평가 영역 구성과 등급별 점수 구간은 팀 정리본 기준 가정치입니다. 발표 전 공고문의 평가등급 환산표 원문과 대조해야 합니다. AI 결과는 예상치이며 합격을 보장하지 않습니다.</div>
+
+  <div class="nav"><button class="btn ghost" onclick="go(2)">← 이전</button><button class="btn" onclick="go(4)">브리핑 생성으로 →</button></div>
+</section>
+
+<!-- ============ STEP 4 ============ -->
+<section class="screen" id="s4">
+  <div class="kicker">STEP 4 · ⑤ 각 군 소요종합 · ⑥ 제품설명회 · 핵심기능 3</div>
+  <h2>군 수요자 맞춤형 브리핑 자료</h2>
+  <p class="muted">대상 군과 운용 상황을 고르면 제품설명책자(디렉토리북) 1쪽 요약을 생성합니다.</p>
+
+  <div class="card" style="margin-top:20px">
+    <div class="grid g3">
+      <label class="field">대상 군<select id="bArmy"><option>육군</option><option>해군</option><option>공군</option><option>해병대</option></select></label>
+      <label class="field">운용 상황<select id="bScene"><option>혹한기 야외 전술훈련</option><option>혹서기 행군·유격훈련</option><option>신병교육대 기초군사훈련</option><option>격오지·GOP 경계근무</option></select></label>
+      <label class="field">브리핑 톤<select id="bTone"><option>지휘관 보고용 (간결)</option><option>실무자 설명용 (상세)</option></select></label>
+    </div>
+    <button class="btn" onclick="genBrief()">브리핑 자료 생성</button>
+    <div class="loader" id="ld4"><div class="spin"></div><span>수요자 관점으로 재구성 중…</span></div>
+  </div>
+
+  <div class="result" id="r4">
+    <div class="grid g2" style="margin-top:16px;grid-template-columns:2fr 1fr">
+      <div class="brief" id="briefOut"></div>
+      <div class="card hl">
+        <h3>소요 검토 예측</h3>
+        <div class="grade" style="font-size:44px" id="demandOut">-</div>
+        <p class="muted" style="font-size:13px" id="demandTxt"></p>
+        <hr style="border:none;border-top:1px solid var(--line);margin:14px 0">
+        <h3>설명회 예상 질문</h3>
+        <ul class="clean" id="qna" style="font-size:13px"></ul>
+        <button class="btn ghost" style="margin-top:12px" onclick="window.print()">브리핑 인쇄 / PDF</button>
+      </div>
+    </div>
+    <div class="note">⑥ 제품설명회를 통과하면 ⑦ 시범구매(구매계약)로 넘어갑니다. 구매계약 단계는 MiliPass AI 서비스 범위 밖입니다. AI는 초안과 점검을, 전문 컨설턴트는 검수와 발표 코칭을 맡습니다.</div>
+  </div>
+
+  <div class="nav"><button class="btn ghost" onclick="go(3)">← 이전</button><button class="btn" onclick="go(0)">처음으로 ⟲</button></div>
+</section>
+</main>
+
+<footer>MiliPass AI · 건양대학교 AI 국방의료캠프 MVP 초안 · 모든 기업·제품 정보는 시연용 가상 데이터입니다</footer>
+
+<script>
+const STEP_NAMES=["홈","1 가입·신청","2 서류 진단","3 평가 검증","4 브리핑"];
+const done=new Set();
+let cur=0;
+function renderChips(){
+  document.getElementById('chips').innerHTML=STEP_NAMES.map((n,i)=>
+    `<button class="stepchip ${i===cur?'active':''} ${done.has(i)&&i!==cur?'done':''}" onclick="go(${i})">${n}</button>`).join('');
+}
+function go(i){
+  if(cur>0 && i>cur) done.add(cur);
+  cur=i;
+  document.querySelectorAll('.screen').forEach((s,k)=>s.classList.toggle('on',k===i));
+  renderChips(); window.scrollTo({top:0,behavior:'smooth'});
+}
+const $=id=>document.getElementById(id);
+
+/* ---------- STEP 1 ---------- */
+function s1Check(){
+  const boxes=[...document.querySelectorAll('#s1 .check input')];
+  boxes.forEach(b=>b.closest('.check').classList.toggle('on',b.checked));
+  const n=boxes.filter(b=>b.checked).length;
+  const msg=n===3?['ok','준비 완료','온라인 신청 준비가 끝났습니다. 다음 단계에서 제출 서류를 진단하세요.']
+    :n===0?['bad','준비 전','공공조달지원센터 기업회원 가입부터 시작하세요. 가입 후 온라인 신청이 가능합니다.']
+    :['warn',`${n}/3 완료`,'남은 항목을 확인하세요. 미완료 상태로도 서류 진단은 미리 해볼 수 있습니다.'];
+  $('s1status').innerHTML=`<div class="row"><span class="tag ${msg[0]}">${msg[1]}</span><span style="font-size:14px">${msg[2]}</span></div>`;
+}
+
+/* ---------- STEP 2 ---------- */
+const DOCS=[
+  {n:'신청서(본문)',req:true,att:true,valid:'ok'},
+  {n:'신청제품정보 제출양식 (Excel)',req:true,att:true,valid:'ok'},
+  {n:'제품설명책자 (디렉토리북)',req:true,att:false},
+  {n:'사업자등록증명원',req:true,att:true,valid:'ok'},
+  {n:'국세·지방세 완납증명서',req:true,att:true,valid:'exp'},
+  {n:'법인등기부등본',req:true,att:true,valid:'ok'},
+  {n:'직접생산확인증명서',req:true,att:false},
+  {n:'A/S 확약서',req:true,att:true,valid:'ok'},
+  {n:'인증서·공인시험성적서',req:false,att:false,alt:'없으면 품질관리계획서로 대체'},
+  {n:'품질관리계획서',req:false,att:true,valid:'ok',alt:'인증서 대체 제출'},
+];
+function renderDocs(){
+  $('docList').innerHTML=DOCS.map((d,i)=>`<div class="doc">
+    <div>${d.n} ${d.req?'<span class="muted" style="font-size:11px">필수</span>':'<span class="muted" style="font-size:11px">선택</span>'}
+      ${d.alt?`<div class="muted" style="font-size:11px">${d.alt}</div>`:''}</div>
+    ${d.att?'<span class="tag ok">첨부됨</span>':`<button class="upl" onclick="attach(${i})">+ 첨부</button>`}</div>`).join('');
+}
+function attach(i){DOCS[i].att=true;DOCS[i].valid='ok';renderDocs(); if($('r2').classList.contains('on')) fillDiag();}
+function runDiag(){
+  $('r2').classList.remove('on'); $('ld2').classList.add('on');
+  setTimeout(()=>{$('ld2').classList.remove('on'); fillDiag(); $('r2').classList.add('on');},1100);
+}
+function fillDiag(){
+  const missing=DOCS.filter(d=>d.req&&!d.att);
+  const expired=DOCS.filter(d=>d.att&&d.valid==='exp');
+  const total=DOCS.filter(d=>d.req).length;
+  if(missing.length===0&&expired.length===0){
+    $('docSummary').innerHTML='<span class="tag ok">모두 구비</span>';
+    $('docSummaryTxt').textContent=`필수 ${total}종 모두 첨부되었고 유효합니다.`;
+  }else{
+    $('docSummary').innerHTML=`<span class="tag ${missing.length?'bad':'warn'}">${total-missing.length}/${total} 구비</span>`;
+    let t=[]; if(missing.length) t.push('미제출: '+missing.map(d=>d.n).join(', '));
+    if(expired.length) t.push('유효기간 확인 필요: '+expired.map(d=>d.n).join(', ')+' (발급일 30일 경과 추정)');
+    $('docSummaryTxt').textContent=t.join(' · ');
+  }
+  const p=$('fProduct').value, u=$('fUse').value;
+  $('draftNeed').textContent=
+`1) 현황: 혹한기·혹서기 야외훈련 중 저체온증·온열질환 위험이 반복적으로 발생하나, 현재는 간부의 육안 관찰과 주기적 문진에 의존하고 있음.
+2) 필요성: ${p}은(는) ${u.replace(/\.$/,'')}하여, 응급 상황 이전에 위험 징후를 포착할 수 있음.
+3) 군 적용 시 효과: 지휘관이 소대 단위 장병 상태를 한 화면에서 확인하고, 의무병 투입 시점을 앞당길 수 있음.
+4) 운용 범위: 전력지원체계(의무 분야) 상용품으로, 무기체계와 연동되지 않으며 군 내부망 연결 없이 단독 운용 가능.`;
+  const KPI=[
+    ['사용자 편의성','부착형 패치로 전투복 착용 상태에서 별도 조작 없이 측정'],
+    ['안정성','의료용 점착제 사용, 피부 자극 시험 결과 첨부 예정'],
+    ['효율성','1인 1패치로 72시간 연속 측정, 교체 주기 감소'],
+    ['신뢰성','체온 오차 ±0.2℃ (자체 시험 기준, 공인시험 대체 시 품질관리계획서 참조)'],
+    ['내구성','방수 IP67, -20℃~50℃ 동작 (자체 시험)'],
+    ['에너지 절약성','저전력 BLE 통신, 코인셀 1개로 운용'],
+    ['보안성','개인 식별 정보 미저장, 기기 내 암호화, 외부 서버 전송 없음'],
+    ['환경친화성','재활용 가능 소재 하우징, 배터리 분리 배출 구조'],
+  ];
+  document.querySelector('#kpiTable tbody').innerHTML=KPI.map(k=>`<tr><td class="neon" style="text-shadow:none">${k[0]}</td><td>${k[1]}</td></tr>`).join('');
+  done.add(2); renderChips();
+}
+function copyDraft(){
+  const t=$('draftNeed').textContent+'\n\n'+[...document.querySelectorAll('#kpiTable tbody tr')].map(r=>r.cells[0].textContent+': '+r.cells[1].textContent).join('\n');
+  navigator.clipboard?.writeText(t).then(()=>{$('copied').textContent='복사했습니다';setTimeout(()=>$('copied').textContent='',1800)});
+}
+
+/* ---------- STEP 3 ---------- */
+const AREAS=[
+  {k:'tech',n:'기술성·혁신성',w:30,v:78,tip:'적용 기술의 혁신성을 기존 군 보급품과 비교한 수치로 제시하세요 (예: 측정 주기, 정확도).'},
+  {k:'qual',n:'품질·성능 (8대 지표)',w:30,v:72,tip:'공인시험성적서가 없으면 품질관리계획서에 자체 검사 기준과 시험 방법을 구체적으로 적으세요.'},
+  {k:'need',n:'군 활용 필요성',w:25,v:85,tip:'실제 훈련 상황의 운용 시나리오를 1~2개 추가하면 설득력이 높아집니다.'},
+  {k:'prod',n:'생산·A/S 역량',w:15,v:60,tip:'직접생산확인증명서를 확보하고, 전국 A/S 거점과 처리 기간을 명시하세요.'},
+];
+const GRADES=[['AAA',95],['AA',90],['A',85],['BBB',80],['BB',75],['B',70],['C',55],['D',0]];
+function renderSliders(){
+  $('sliders').innerHTML='<h3>평가 영역별 자가진단 <span class="tag warn" style="margin-left:6px">영역·가중치 가정</span></h3>'+
+    AREAS.map((a,i)=>`<div class="slider"><div class="row between"><span>${a.n} <span class="muted" style="font-size:12px">가중치 ${a.w}%</span></span><b class="neon" id="v${i}">${a.v}</b></div>
+    <input type="range" min="30" max="100" value="${a.v}" oninput="AREAS[${i}].v=+this.value;$('v${i}').textContent=this.value;calc()"></div>`).join('');
+  document.querySelector('#gradeTable tbody').innerHTML=GRADES.map((g,i)=>{
+    const hi=i===0?'':` ~ ${GRADES[i-1][1]-0.1}`;
+    return `<tr data-g="${g[0]}"><td>${g[0]}</td><td>${g[1]===0?'55점 미만':g[1]+'점 이상'+(i===0?'':'')}</td></tr>`}).join('');
+}
+function calc(){
+  const s=AREAS.reduce((t,a)=>t+a.v*a.w/100,0);
+  const g=GRADES.find(x=>s>=x[1])[0];
+  $('scoreOut').textContent=s.toFixed(1); $('gradeOut').textContent=g;
+  $('meterBar').style.width=s+'%';
+  const pass=s>=70;
+  $('passOut').innerHTML=`<span class="tag ${pass?'ok':'bad'}">${pass?'대면평가 통과 예상 (B 이상)':'통과 기준 미달 (B 미만)'}</span>`;
+  document.querySelectorAll('#gradeTable tr[data-g]').forEach(r=>r.classList.toggle('me',r.dataset.g===g));
+  const weak=[...AREAS].sort((a,b)=>a.v-b.v).slice(0,3);
+  $('tips').innerHTML=weak.map(a=>`<li><b>${a.n}</b> (${a.v}점) — ${a.tip}</li>`).join('');
+}
+const FIELD=[
+  ['직접생산 여부','직접생산확인증명서',false],
+  ['생산설비 보유','공장 등록증, 설비 목록 사진',true],
+  ['생산능력','월 생산량이 제출양식(Excel) 수치와 일치하는지',true],
+  ['A/S 능력','A/S 확약서, 거점·처리기간',true],
+  ['품질관리','자체 검사 기록 3개월치',false],
+];
+function renderField(){
+  $('fieldChecks').innerHTML=FIELD.map((f,i)=>`<div class="doc"><div>${f[0]}<div class="muted" style="font-size:12px">${f[1]}</div></div>
+    ${f[2]?'<span class="tag ok">준비됨</span>':`<button class="upl" onclick="FIELD[${i}][2]=true;renderField()">보완 완료 표시</button>`}</div>`).join('')
+    + `<p class="muted" style="font-size:12px;margin:10px 0 0">서류상 역량과 현장 상태가 다르면 현장실사에서 탈락할 수 있습니다.</p>`;
+}
+
+/* ---------- STEP 4 ---------- */
+function genBrief(){
+  $('r4').classList.remove('on'); $('ld4').classList.add('on');
+  setTimeout(()=>{$('ld4').classList.remove('on'); fillBrief(); $('r4').classList.add('on'); done.add(4); renderChips();},1100);
+}
+function fillBrief(){
+  const army=$('bArmy').value, scene=$('bScene').value, short=$('bTone').selectedIndex===0;
+  const p=$('fProduct').value, c=$('fCompany').value;
+  const sceneTxt={
+    '혹한기 야외 전술훈련':'영하 15℃ 이하 야간 숙영 중 체온 저하 장병을 자동 감지해 소대장 단말로 경보',
+    '혹서기 행군·유격훈련':'심박·체온 급상승 시 온열질환 위험을 경보해 휴식·냉각 조치 시점을 앞당김',
+    '신병교육대 기초군사훈련':'체력 편차가 큰 훈련병의 이상 징후를 교관이 한 화면에서 확인',
+    '격오지·GOP 경계근무':'의무 인력이 부족한 격오지에서 근무자 상태를 원격으로 확인'}[scene];
+  const s=AREAS.reduce((t,a)=>t+a.v*a.w/100,0);
+  $('briefOut').innerHTML=`
+    <span class="pill">${army}</span><span class="pill">${scene}</span>
+    <h3 style="margin-top:12px">${p}</h3>
+    <p style="color:#555">${c} · 전력지원체계(의무) 상용품</p>
+    <div class="bk">한 줄 요약</div><p>장병에게 붙이기만 하면 훈련 중 저체온증·온열질환 위험을 미리 알려 주는 패치</p>
+    <div class="bk">운용 시나리오</div><p>${sceneTxt}.</p>
+    ${short?'':`<p>패치 부착 → 소대장 태블릿 자동 연결 → 위험 단계(주의·경고·위험) 색상 표시 → 의무병 호출. 군 내부망 연결 없이 단독 운용.</p>`}
+    <div class="bk">기대효과</div>
+    <ul>${['훈련 중 비전투 손실 예방','의무병 투입 시점 단축','지휘관의 장병 상태 실시간 파악'].slice(0,short?2:3).map(x=>`<li>${x}</li>`).join('')}</ul>
+    <div class="bk">사양 · 납품</div><p>72시간 연속 측정 · IP67 방수 · -20~50℃ 동작 · 납품 소요 4주 (샘플)</p>
+    <div class="bk">A/S 범위</div><p>불량 패치 무상 교체, 수신 단말 1년 무상 수리, 전국 6개 거점 7일 이내 처리 (샘플)</p>`;
+  const lv=s>=85?['높음','훈련 안전 강화 수요와 직접 연결되고, 평가 점수가 높아 각 군 소요로 채택될 가능성이 큽니다.']
+    :s>=70?['보통',`${army}의 해당 훈련 시기에 맞춘 시범사용 계획을 함께 제시하면 소요 반영 가능성이 높아집니다.`]
+    :['낮음','평가 보완이 먼저 필요합니다. STEP 3의 보완점을 반영한 뒤 다시 생성하세요.'];
+  $('demandOut').textContent=lv[0]; $('demandTxt').textContent=lv[1]+' (예측치)';
+  $('qna').innerHTML=['기존 보급 체온계 대비 무엇이 나은가?','패치 1개 단가와 연간 소요량은?','훈련 중 분실·파손 시 대응은?','개인 건강정보는 어디에 저장되나?'].map(q=>`<li>${q}</li>`).join('');
+}
+
+/* init */
+renderChips(); s1Check(); renderDocs(); renderSliders(); calc(); renderField();
+</script>
+</body>
+</html>
