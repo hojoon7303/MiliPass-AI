@@ -591,10 +591,10 @@ function tab(b,id){document.querySelectorAll('.tab').forEach(function(x){x.class
     var rc=intro.getBoundingClientRect(),total=intro.offsetHeight-innerHeight;
     if(total<=0||rc.bottom<0||rc.top>innerHeight)return;
     cur+=(cl(-rc.top/total)-cur)*.09;var p=cur;tm+=.016;
-    var w=ss(.55,.85,p),gs=.65+1.05*w;
+    var w=ss(.55,.85,p),gs=.65+.55*w;
     gate.scale.setScalar(gs);gate.rotation.y=Math.sin(tm*.4)*.14+mx*.5;gate.rotation.x=my*.3;
     gate.children.forEach(function(m){if(m.userData.i===undefined)return;m.position.z=-m.userData.i*(.35+.5*w);m.rotation.z+=.003*(m.userData.i+1)*(1+w*3)});
-    glow.material.opacity=.05+.1*w+.7*ss(.88,1,p);
+    glow.material.opacity=.02+.03*w;
     var sa=ss(.56,.6,p)*(1-ss(.72,.76,p));beam.material.opacity=.85*sa;beam.position.y=Math.sin(tm*3)*2.1*gs;beam.scale.x=gs;
     var tt=cl((p-.2)/.6),conf=ss(.62,.72,p),hold=ss(.3,.45,p)*(1-ss(.66,.78,p));
     cards.forEach(function(c){
@@ -605,7 +605,7 @@ function tab(b,id){document.querySelectorAll('.tab').forEach(function(x){x.class
       var k=1-k0;c.g.rotation.set(c.rot[0]*k+tm*.15*k,c.rot[1]*k,c.rot[2]*k);c.g.scale.setScalar(lerp(.8,.36,k0));
       if(c.red){c.mr.opacity=1-conf;c.mg.opacity=conf}
     });
-    var f=ss(.85,1,p);cam.position.set(mx*1.2*(1-f),.4-my*.8*(1-f),lerp(9,1.1,f));cam.lookAt(0,0,-3);
+    var f=ss(.85,1,p);cam.position.set(mx*1.2*(1-f),.4-my*.8*(1-f),lerp(9,6,f));cam.lookAt(0,0,-3);
     R.render(sc,cam);
     var i=p<.25?0:p<.55?1:p<.85?2:3,n=0;
     caps.forEach(function(c,k){c.classList.toggle('on',k===i)});pls.forEach(function(c,k){c.classList.toggle('on',k===i)});
