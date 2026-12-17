@@ -161,7 +161,8 @@ html,body{overflow-x:clip;scroll-behavior:auto}
 #v0>.hero{display:none}
 .intro{position:relative;height:460vh;width:100vw;margin-left:calc(50% - 50vw);margin-top:-28px}
 .stage{position:sticky;top:0;height:100vh;overflow:hidden;background:radial-gradient(1000px 560px at 50% 42%,rgba(57,255,20,.12),transparent 66%),#000}
-#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0}
+.ilogo{position:absolute;left:50%;top:46%;width:min(620px,80vw);height:auto;transform:translate(-50%,-50%);pointer-events:none;z-index:2;will-change:opacity,filter,transform}
 .cap{position:absolute;left:6vw;bottom:12vh;max-width:500px;opacity:0;transform:translateY(26px);transition:opacity .6s,transform .6s;pointer-events:none}
 .cap.on{opacity:1;transform:none;pointer-events:auto}
 .cap small{display:inline-block;font-size:12px;letter-spacing:.08em;color:var(--neon);border:1px solid var(--g200);padding:4px 12px;border-radius:99px;margin-bottom:14px}
@@ -185,7 +186,7 @@ html,body{overflow-x:clip;scroll-behavior:auto}
 @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
 .intro.static{height:auto}
 .intro.static .stage{position:relative;height:auto;min-height:60vh;padding:100px 6vw 40px}
-.intro.static #gl,.intro.static .hint,.intro.static .pls,.intro.static .chk{display:none}
+.intro.static #gl,.intro.static .ilogo,.intro.static .hint,.intro.static .pls,.intro.static .chk{display:none}
 .intro.static .cap{position:static;opacity:1;transform:none;margin-bottom:28px}
 .tabs{display:flex;gap:8px;margin:0 0 12px}
 .tab{background:transparent;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:8px 18px;font-weight:700}
@@ -227,6 +228,7 @@ html,body{overflow-x:clip;scroll-behavior:auto}
   
   <div id="intro" class="intro"><div class="stage">
     <canvas id="gl"></canvas>
+    <img id="ilogo" class="ilogo" src="images/logo-big.png" alt="MILIPASS">
     <div class="pls"><button class="pl on">01 문제</button><button class="pl">02 원인</button><button class="pl">03 AI 점검</button><button class="pl">04 관문 확대</button></div>
     <div class="chk"><h4><span>필수 서류 점검</span><b id="cnt">0/8</b></h4><ul>
       <li>신청서 (본문)</li><li>품질관리계획서</li><li>제품정보 제출양식</li><li>제품설명책자</li><li>사업자등록증명원</li><li>납세증명서</li><li>직접생산확인증명서</li><li>A/S 확약서</li></ul></div>
@@ -546,7 +548,7 @@ function tab(b,id){document.querySelectorAll('.tab').forEach(function(x){x.class
 (function(){
   var intro=document.getElementById('intro'); if(!intro) return;
   var cv=document.getElementById('gl'),caps=[].slice.call(intro.querySelectorAll('.cap')),pls=[].slice.call(intro.querySelectorAll('.pl')),
-      lis=[].slice.call(intro.querySelectorAll('.chk li')),chk=intro.querySelector('.chk'),cnt=document.getElementById('cnt'),hint=document.getElementById('hint');
+      lis=[].slice.call(intro.querySelectorAll('.chk li')),chk=intro.querySelector('.chk'),cnt=document.getElementById('cnt'),hint=document.getElementById('hint'),il=document.getElementById('ilogo');
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   var cl=function(x){return Math.max(0,Math.min(1,x))},ss=function(a,b,x){x=cl((x-a)/(b-a));return x*x*(3-2*x)},lerp=function(a,b,t){return a+(b-a)*t};
   var R,sc,cam,gate,glow,beam,cards=[],N=40,tm=0,cur=0,mx=0,my=0,ready=false,FONT='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
@@ -591,6 +593,7 @@ function tab(b,id){document.querySelectorAll('.tab').forEach(function(x){x.class
     var rc=intro.getBoundingClientRect(),total=intro.offsetHeight-innerHeight;
     if(total<=0||rc.bottom<0||rc.top>innerHeight)return;
     cur+=(cl(-rc.top/total)-cur)*.09;var p=cur;tm+=.016;
+    var lg=ss(.02,.15,p);il.style.opacity=(1-lg).toFixed(3);il.style.filter='blur('+(lg*16).toFixed(1)+'px) drop-shadow(0 0 18px rgba(57,255,20,.35))';il.style.transform='translate(-50%,-50%) scale('+(1+lg*.3).toFixed(3)+')';cv.style.opacity=lg.toFixed(3);
     var w=ss(.55,.85,p),gs=.65+.55*w;
     gate.scale.setScalar(gs);gate.rotation.y=Math.sin(tm*.4)*.14+mx*.5;gate.rotation.x=my*.3;
     gate.children.forEach(function(m){if(m.userData.i===undefined)return;m.position.z=-m.userData.i*(.35+.5*w);m.rotation.z+=.003*(m.userData.i+1)*(1+w*3)});
@@ -608,7 +611,7 @@ function tab(b,id){document.querySelectorAll('.tab').forEach(function(x){x.class
     var f=ss(.85,1,p);cam.position.set(mx*1.2*(1-f),.4-my*.8*(1-f),lerp(9,6,f));cam.lookAt(0,0,-3);
     R.render(sc,cam);
     var i=p<.25?0:p<.55?1:p<.85?2:3,n=0;
-    caps.forEach(function(c,k){c.classList.toggle('on',k===i)});pls.forEach(function(c,k){c.classList.toggle('on',k===i)});
+    caps.forEach(function(c,k){c.classList.toggle('on',k===i&&(i>0||lg>.6))});pls.forEach(function(c,k){c.classList.toggle('on',k===i)});
     lis.forEach(function(l,k){var on=p>.58+k*.02;l.classList.toggle('on',on);if(on)n++});
     cnt.textContent=n+'/8';chk.classList.toggle('show',p>.45&&p<.96);hint.style.opacity=p>.04?0:1;
   }
