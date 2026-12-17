@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiliPass AI · 우수 상용품 시범사용 신청 도우미 (MVP 초안)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --neon:#39ff14;
+  --g900:#000;--g800:#8cff6e;--g700:#39ff14;--g600:#39ff14;--g500:#2fe010;--g400:#39ff14;--g200:rgba(57,255,20,.38);--g100:rgba(57,255,20,.14);--g50:rgba(57,255,20,.06);
+  --ink:#f1f5f0;--sub:#ffffff;--line:#252a24;--bg:#050605;--white:#101210;
+  --warn:#ffc94d;--warnbg:rgba(255,201,77,.13);--bad:#ff6b6b;--badbg:rgba(255,107,107,.13);
+  --r:14px;--shadow:0 0 0 1px rgba(57,255,20,.04),0 8px 28px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;font-size:15px}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+header.top{background:rgba(5,6,5,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.top-in{max-width:1080px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--g800);cursor:pointer}
+.logo-mark{width:34px;height:34px;border-radius:10px;background:var(--neon);box-shadow:0 0 14px rgba(57,255,20,.55);display:grid;place-items:center;color:#000;font-size:15px;font-weight:900}
+.logo small{display:block;font-size:11px;font-weight:500;color:var(--sub);margin-top:-3px}
+.top .badge{margin-left:auto;font-size:12px;color:var(--g700);background:var(--g100);padding:4px 10px;border-radius:99px}
+main{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+.hidden{display:none!important}
+
+/* HERO */
+.hero{background:radial-gradient(900px 380px at 88% -10%,rgba(57,255,20,.28),transparent 60%),linear-gradient(135deg,#0c120b,#000);border:1px solid rgba(57,255,20,.3);box-shadow:0 0 40px rgba(57,255,20,.12);color:#fff;border-radius:22px;padding:48px 44px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-60px;bottom:-60px;width:320px;height:320px;border-radius:50%;border:40px solid rgba(57,255,20,.08)}
+.hero:before{content:"";position:absolute;right:120px;top:-80px;width:200px;height:200px;border-radius:50%;background:rgba(57,255,20,.12);filter:blur(10px)}
+.hero .eyebrow{display:inline-block;font-size:12px;letter-spacing:.04em;background:rgba(255,255,255,.12);padding:5px 12px;border-radius:99px;margin-bottom:18px}
+.hero h1{font-size:38px;line-height:1.25;font-weight:800;margin-bottom:12px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:var(--neon);text-shadow:0 0 18px rgba(57,255,20,.6)}
+.hero p{opacity:.88;max-width:560px;position:relative;z-index:1}
+.hero .cta{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+.btn{border:none;border-radius:10px;padding:12px 20px;font-weight:700;transition:.15s}
+.btn-primary{background:var(--neon);color:#000;box-shadow:0 0 16px rgba(57,255,20,.35)}
+.btn-primary:hover{background:#8cff6e}
+.btn-light{background:var(--neon);color:#000;box-shadow:0 0 20px rgba(57,255,20,.45)}
+.btn-light:hover{background:#8cff6e}
+.btn-ghost{background:transparent;color:var(--g700);border:1px solid var(--g200)}
+.btn-ghost:hover{background:var(--g50)}
+.btn-lg{padding:15px 28px;font-size:16px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+.stat{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.stat b{font-size:28px;color:var(--neon);text-shadow:0 0 12px rgba(57,255,20,.45);display:block}
+.stat span{font-size:13px;color:var(--sub)}
+h2.sec{font-size:20px;margin:36px 0 14px}
+.steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.s4{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.s4 .n{width:30px;height:30px;border-radius:50%;background:var(--neon);color:#000;box-shadow:0 0 10px rgba(57,255,20,.5);font-weight:800;display:grid;place-items:center;margin-bottom:10px}
+.s4 h3{font-size:15px;margin-bottom:4px}
+.s4 p{font-size:13px;color:var(--sub)}
+.s4 .tag{display:inline-block;margin-top:8px;font-size:11px;color:var(--g700);background:var(--g50);border:1px solid var(--g200);padding:2px 8px;border-radius:99px}
+.flow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.flow div{flex:1;min-width:120px;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;text-align:center}
+.flow div.in{border-color:var(--g400);background:var(--g50);color:var(--g800);font-weight:600}
+.flow div.out{color:#ffffff;border-style:dashed}
+
+/* STEPPER */
+.stepper{display:flex;gap:0;margin-bottom:24px;background:var(--white);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.stepper div{flex:1;padding:14px 10px;text-align:center;font-size:13px;color:var(--sub);border-right:1px solid var(--line);position:relative}
+.stepper div:last-child{border-right:none}
+.stepper div b{display:block;font-size:11px;color:#ffffff}
+.stepper div.active{background:var(--g50);color:var(--g800);font-weight:700}
+.stepper div.active:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--neon);box-shadow:0 0 10px var(--neon)}
+.stepper div.done{color:var(--g600)}
+.stepper div.done b:after{content:" ✓"}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:var(--shadow);margin-bottom:16px}
+.card h3{font-size:17px;margin-bottom:4px}
+.card .desc{color:var(--sub);font-size:13px;margin-bottom:16px}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.ph h2{font-size:24px}
+.ph .kicker{font-size:12px;color:var(--g600);font-weight:700}
+.ph p{color:var(--sub);font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--white)}
+.field textarea{min-height:76px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--g200);border-color:var(--g500)}
+.check{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;cursor:pointer}
+.check:hover{background:var(--g50)}
+.check input{width:18px;height:18px;margin-top:2px;accent-color:var(--g600)}
+.check b{display:block;font-size:14px}
+.check span{font-size:12px;color:var(--sub)}
+.nav{display:flex;justify-content:space-between;margin-top:20px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.ok{background:var(--g100);color:var(--g700)}
+.wn{background:var(--warnbg);color:var(--warn)}
+.ng{background:var(--badbg);color:var(--bad)}
+.res-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line);gap:12px}
+.res-row:last-child{border-bottom:none}
+.res-row .t{font-size:14px}
+.res-row .t small{display:block;color:var(--sub);font-size:12px}
+.doclist .doc{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.doclist .doc .ic{width:34px;height:34px;border-radius:8px;background:var(--g50);display:grid;place-items:center;font-size:16px}
+.doclist .doc .nm{flex:1;font-size:14px}
+.doclist .doc .nm small{display:block;color:var(--sub);font-size:12px}
+.doclist .doc button{font-size:12px;padding:6px 12px}
+.ai-box{background:linear-gradient(180deg,rgba(57,255,20,.08),var(--white));border:1px solid var(--g200);border-radius:12px;padding:18px;margin-top:12px}
+.ai-box .hd{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--g800);margin-bottom:10px}
+.ai-box .hd i{font-style:normal;background:var(--neon);color:#000;font-size:11px;padding:2px 8px;border-radius:6px}
+.ai-box h4{font-size:13px;color:var(--g700);margin:12px 0 4px}
+.ai-box p,.ai-box li{font-size:14px}
+.ai-box ul{padding-left:18px}
+.loading{display:flex;align-items:center;gap:10px;color:var(--g700);font-size:14px;padding:14px 0}
+.spin{width:18px;height:18px;border:3px solid var(--g200);border-top-color:var(--g600);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.slider{margin-bottom:16px}
+.slider .lb{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.slider .lb b{color:var(--g700)}
+.slider input{width:100%;accent-color:var(--g600)}
+.slider small{color:var(--sub);font-size:12px}
+.gauge{display:flex;gap:24px;align-items:center}
+.ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;filter:drop-shadow(0 0 10px rgba(57,255,20,.35))}
+.ring .in{width:118px;height:118px;border-radius:50%;background:var(--white);display:grid;place-items:center;text-align:center}
+.ring .in b{font-size:34px;color:var(--neon);text-shadow:0 0 14px rgba(57,255,20,.55);display:block;line-height:1}
+.ring .in span{font-size:12px;color:var(--sub)}
+.gtable{display:flex;gap:4px;margin-top:10px}
+.gtable div{flex:1;text-align:center;font-size:11px;padding:6px 2px;border-radius:6px;background:#1a1d19;color:var(--sub)}
+.gtable div b{display:block;font-size:13px;color:var(--ink)}
+.gtable div.cur{background:var(--neon);color:#000;box-shadow:0 0 12px rgba(57,255,20,.5)}
+.gtable div.cur b{color:#000}
+.gtable div.pass{box-shadow:inset 0 -3px 0 var(--g400)}
+.note{font-size:12px;color:var(--sub);background:#0f120e;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:12px}
+.note b{color:var(--ink)}
+.brief{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.brief .bh{background:linear-gradient(135deg,#0f1f0c,#000);border-bottom:2px solid var(--neon);color:#fff;padding:22px 24px}
+.brief .bh small{opacity:.75;font-size:12px}
+.brief .bh h3{color:#fff;font-size:22px;margin-top:4px}
+.brief .bb{padding:22px 24px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.brief .bb h4{font-size:14px;color:#fff;font-weight:800;padding-left:8px;border-left:3px solid var(--neon);margin-bottom:6px}
+.brief .bb p,.brief .bb li{font-size:14px}
+.brief .bb ul{padding-left:18px}
+.brief .full{grid-column:1/-1}
+.scen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.scen div{background:var(--g50);border-radius:10px;padding:12px;font-size:13px}
+.scen div b{display:block;color:#fff;margin-bottom:2px}
+.bar{height:10px;background:#1f231e;border-radius:99px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;background:var(--neon);box-shadow:0 0 10px var(--neon)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#000;border:1px solid var(--neon);color:var(--neon);padding:12px 20px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+.toast.show{opacity:1}
+footer{max-width:1080px;margin:0 auto;padding:0 20px 40px;color:var(--sub);font-size:12px}
+@media(max-width:820px){.steps4,.stats,.grid2,.brief .bb,.scen{grid-template-columns:1fr}.hero{padding:32px 24px}.hero h1{font-size:28px}.stepper div{font-size:11px;padding:10px 4px}.gauge{flex-direction:column;align-items:flex-start}}
+@media print{header.top,.nav,.stepper,.no-print{display:none!important}.card{box-shadow:none}
+  :root{--ink:#111;--sub:#333}
+  body,.card,.brief,.brief .bh,.scen div{background:#fff!important;color:#111!important}
+  .brief .bh{border-bottom:2px solid #111}
+  .brief .bh h3,.brief .bb h4,.scen div b,.brief .bb p,.brief .bb li,.brief .bh small{color:#111!important;text-shadow:none!important}
+  .brief .bb h4{border-left-color:#1a7a00}
+  .toast{display:none!important}.ph .kicker,.ph h2,.ph p{color:#111!important;text-shadow:none!important}
+  .bar{background:#ddd;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bar i{background:#1a7a00;box-shadow:none}
+}
+
+html,body{overflow-x:clip;scroll-behavior:auto}
+#v0>.hero{display:none}
+.intro{position:relative;height:460vh;width:100vw;margin-left:calc(50% - 50vw);margin-top:-28px}
+.stage{position:sticky;top:0;height:100vh;overflow:hidden;background:radial-gradient(1000px 560px at 50% 42%,rgba(57,255,20,.12),transparent 66%),#000}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{position:absolute;left:6vw;bottom:12vh;max-width:500px;opacity:0;transform:translateY(26px);transition:opacity .6s,transform .6s;pointer-events:none}
+.cap.on{opacity:1;transform:none;pointer-events:auto}
+.cap small{display:inline-block;font-size:12px;letter-spacing:.08em;color:var(--neon);border:1px solid var(--g200);padding:4px 12px;border-radius:99px;margin-bottom:14px}
+.cap h2{font-size:clamp(28px,4.4vw,50px);line-height:1.2;letter-spacing:-.02em;font-weight:800;margin-bottom:12px}
+.cap h2 em{font-style:normal;color:var(--neon);text-shadow:0 0 22px rgba(57,255,20,.6)}
+.cap p{color:#ffffff;max-width:440px}
+.cap .cta{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+.pls{position:absolute;top:84px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:rgba(0,0,0,.55);border:1px solid var(--line);padding:5px;border-radius:99px;backdrop-filter:blur(6px);z-index:3}
+.pl{border:0;background:transparent;color:var(--sub);padding:7px 14px;border-radius:99px;font-size:12px;white-space:nowrap}
+.pl.on{background:var(--neon);color:#000;font-weight:700;box-shadow:0 0 12px rgba(57,255,20,.5)}
+.chk{position:absolute;right:5vw;top:52%;transform:translateY(-50%) translateX(24px);opacity:0;transition:.5s;background:rgba(5,6,5,.72);border:1px solid var(--g200);border-radius:14px;padding:16px 18px;min-width:232px;backdrop-filter:blur(6px);pointer-events:none}
+.chk.show{opacity:1;transform:translateY(-50%)}
+.chk h4{font-size:12px;color:var(--sub);letter-spacing:.06em;margin-bottom:10px;display:flex;justify-content:space-between}
+.chk h4 b{color:var(--neon)}
+.chk ul{list-style:none}
+.chk li{font-size:13px;color:#ffffff;padding:4px 0;display:flex;gap:8px;transition:.3s}
+.chk li:before{content:"";width:14px;height:14px;border-radius:50%;border:1.5px solid #3a4238;flex-shrink:0;margin-top:3px;transition:.3s}
+.chk li.on{color:var(--ink)}
+.chk li.on:before{content:"✓";background:var(--neon);border-color:var(--neon);color:#000;font-size:10px;font-weight:900;display:grid;place-items:center;box-shadow:0 0 8px var(--neon)}
+.hint{position:absolute;left:50%;bottom:26px;font-size:12px;color:var(--sub);letter-spacing:.2em;transition:opacity .4s;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+.intro.static{height:auto}
+.intro.static .stage{position:relative;height:auto;min-height:60vh;padding:100px 6vw 40px}
+.intro.static #gl,.intro.static .hint,.intro.static .pls,.intro.static .chk{display:none}
+.intro.static .cap{position:static;opacity:1;transform:none;margin-bottom:28px}
+.tabs{display:flex;gap:8px;margin:0 0 12px}
+.tab{background:transparent;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:8px 18px;font-weight:700}
+.tab.on{background:var(--neon);color:#000;border-color:var(--neon)}
+.tabp{display:none}.tabp.on{display:block}
+.tabp h3{font-size:22px;margin-bottom:8px}
+.val3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.val{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:var(--shadow)}
+.val small{color:var(--neon);letter-spacing:.1em;font-size:12px;font-weight:700}
+.val h3{font-size:20px;margin:6px 0 10px}
+.val li{font-size:14px;color:var(--sub);margin-left:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips span{border:1px solid var(--g200);background:var(--g50);color:var(--g800);padding:8px 16px;border-radius:99px;font-size:14px}
+.chips span.no{border-color:rgba(255,107,107,.4);background:var(--badbg);color:var(--bad)}
+.band{margin-top:44px;border:1px solid var(--g200);border-radius:22px;padding:40px;text-align:center;background:radial-gradient(600px 240px at 50% 0,rgba(57,255,20,.18),transparent 70%),#050805}
+.band h2{font-size:28px;margin-bottom:8px}.band p{color:var(--sub);margin-bottom:20px}
+@media(max-width:820px){.cap{left:20px;right:20px;bottom:10vh;max-width:none}.chk{display:none}.val3{grid-template-columns:1fr}.pls{top:72px;max-width:94vw;overflow:auto}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="logo" onclick="go(0)"><div class="logo-mark">MP</div><div>MiliPass AI<small>밀리패스 · 우수 상용품 시범사용 신청 도우미</small></div></div>
+  <span class="badge">MVP 초안 · 가상 샘플 데이터</span>
+</div></header>
+
+<main>
+<!-- ===== HOME ===== -->
+<section id="v0">
+  <div class="hero">
+    <span class="eyebrow">국방부 「우수 상용품 시범사용」 신청 지원</span>
+    <h1>좋은 기술이 <em>서류에서</em><br>떨어지지 않도록</h1>
+    <p>신청제품 제안부터 제품설명회까지, 구매계약 직전 단계를 AI가 함께 점검합니다. 대상 품목 검증, 필수 서류 진단, 대면평가 예상 등급, 군 수요자 맞춤 브리핑까지 한 흐름으로.</p>
+    <div class="cta">
+      <button class="btn btn-light btn-lg" onclick="go(1)">아이템 제출하기 →</button>
+      <button class="btn btn-lg" style="background:rgba(255,255,255,.12);color:#fff" onclick="loadSample();go(1)">샘플 제품으로 시연</button>
+    </div>
+  </div>
+  
+  <div id="intro" class="intro"><div class="stage">
+    <canvas id="gl"></canvas>
+    <div class="pls"><button class="pl on">01 문제</button><button class="pl">02 원인</button><button class="pl">03 AI 점검</button><button class="pl">04 관문 확대</button></div>
+    <div class="chk"><h4><span>필수 서류 점검</span><b id="cnt">0/8</b></h4><ul>
+      <li>신청서 (본문)</li><li>품질관리계획서</li><li>제품정보 제출양식</li><li>제품설명책자</li><li>사업자등록증명원</li><li>납세증명서</li><li>직접생산확인증명서</li><li>A/S 확약서</li></ul></div>
+    <div class="cap"><small>MiliPass AI</small><h2>좋은 기술도<br><em>서류에서</em> 떨어진다</h2><p>2025년 상반기 신청 160개 제품 중 52개(32.5%)가 서류심사를 통과하지 못했습니다.</p></div>
+    <div class="cap"><small>탈락 사유</small><h2>문 앞에서<br><em>멈춘</em> 서류들</h2><p>신청대상 제외품목, 이미 채택된 품목, 필수서류 미제출. 제출 전에 점검하면 막을 수 있는 이유들입니다.</p></div>
+    <div class="cap"><small>AI 사전 점검</small><h2>AI가 먼저 점검하면<br>관문이 <em>넓어집니다</em></h2><p>대상 품목, 필수 서류, 평가 기준을 미리 스캔하고 보완점을 알려 줍니다.</p></div>
+    <div class="cap"><small>START</small><h2>민간 기술이 군에 닿는<br>첫 관문을 <em>넓힙니다</em></h2><p>신청제품 제안부터 제품설명회까지, 구매계약 직전 단계를 함께 준비합니다.</p>
+      <div class="cta"><button class="btn btn-light btn-lg" onclick="go(1)">아이템 제출하기 →</button><button class="btn btn-ghost btn-lg" onclick="loadSample();go(1)">샘플 제품으로 시연</button></div></div>
+    <div class="hint" id="hint">SCROLL ↓</div>
+  </div></div>
+  <h2 class="sec" style="margin-top:56px">우리가 하는 일</h2>
+  <div class="tabs"><button class="tab on" onclick="tab(this,'tp1')">문제</button><button class="tab" onclick="tab(this,'tp2')">해결</button><button class="tab" onclick="tab(this,'tp3')">목표</button></div>
+  <div id="tp1" class="tabp on card"><h3>좋은 기술이 서류에서 떨어집니다</h3><p class="desc">2025년 상반기 신청 160개 제품 중 52개(32.5%)가 서류심사 미통과. 사유는 신청대상 제외품목, 이미 시범사용에 채택된 품목, 필수서류 미제출입니다. (국방부 안내문)</p></div>
+  <div id="tp2" class="tabp card"><h3>AI가 신청 직전 단계를 먼저 점검합니다</h3><p class="desc">대상·제외 품목 검증, 필수 서류 점검과 군 특화 항목 초안, 평가등급 예상, 군 수요자 맞춤 브리핑까지 한 흐름으로 잇습니다.</p></div>
+  <div id="tp3" class="tabp card"><h3>민간 기술이 군에 닿는 길의 첫 관문을 넓힙니다</h3><p class="desc">군 내부 정보 없이 공개된 공고문·서식·평가표만 사용합니다. AI는 초안과 점검을, 전문 컨설턴트는 검수와 코칭을 맡습니다.</p></div>
+  <h2 class="sec">핵심 가치</h2>
+  <div class="val3">
+    <div class="val"><small>CHECK</small><h3>사전 점검</h3><ul><li>신청 대상·제외 품목 검증</li><li>필수 서류 구비와 진위 확인</li></ul></div>
+    <div class="val"><small>DRAFT</small><h3>맞춤 초안</h3><ul><li>군 특화 항목 서류 자동 생성</li><li>평가 기준 기반 예상 등급·보완점</li></ul></div>
+    <div class="val"><small>BRIEF</small><h3>수요군 시각</h3><ul><li>운용 시나리오 중심 브리핑</li><li>소요 검토 가능성 예측</li></ul></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>32.5%</b><span>2025년 상반기 신청 160개 제품 중 52개 서류심사 미통과 (국방부 안내문)</span></div>
+    <div class="stat"><b>3가지</b><span>주요 탈락 사유: 신청대상 제외품목 · 기채택 품목 · 필수서류 미제출</span></div>
+    <div class="stat"><b>B등급↑</b><span>대면평가 B등급 이상이어야 현장실사·제품설명회 단계로 진행</span></div>
+  </div>
+
+  <h2 class="sec">4단계로 신청을 준비합니다</h2>
+  <div class="steps4">
+    <div class="s4"><div class="n">1</div><h3>가입·신청 확인</h3><p>공공조달지원센터 가입과 온라인 신청 준비 상태를 확인합니다.</p><span class="tag">① 신청제품 제안</span></div>
+    <div class="s4"><div class="n">2</div><h3>서류 진단·생성</h3><p>대상/제외 품목, 필수 서류, 진위를 진단하고 군 특화 항목 초안을 만듭니다.</p><span class="tag">② 서류심사</span></div>
+    <div class="s4"><div class="n">3</div><h3>평가 모의 채점</h3><p>평가등급 환산표 기준 예상 등급·점수와 보완점, A/S·직접생산 증빙을 점검합니다.</p><span class="tag">③ 대면평가 ④ 현장실사</span></div>
+    <div class="s4"><div class="n">4</div><h3>수요군 브리핑</h3><p>군 운용 시나리오 중심의 제품설명 자료를 생성하고 소요 가능성을 예측합니다.</p><span class="tag">⑤ 소요종합 ⑥ 설명회</span></div>
+  </div>
+
+  <h2 class="sec">신청 가능한 제품 분야</h2>
+  <div class="chips"><span>피복·장구 (의)</span><span>급식·주방 (식)</span><span>생활관·시설 (주)</span><span>훈련·교육</span><span>행정·소프트웨어</span><span>의무·의료</span><span class="no">무기체계 제외</span><span class="no">기채택 품목 제외</span></div>
+  <h2 class="sec">서비스 범위</h2>
+  <div class="flow">
+    <div class="in">① 신청제품 제안</div><div class="in">② 서류심사</div><div class="in">③ 대면평가</div><div class="in">④ 현장실사</div><div class="in">⑤ 각 군 소요종합</div><div class="in">⑥ 제품설명회</div><div class="out">⑦ 시범구매 (범위 밖)</div>
+  </div>
+  <p class="note">공개된 공고문·서식·평가 기준표만 사용합니다. 무기체계가 아닌 장병의 의식주·훈련·행정·의무 관련 전력지원체계(상용품, 소프트웨어)가 대상입니다. AI 결과는 초안과 예상치이며 합격을 보장하지 않습니다.</p>
+  <div class="band"><h2>직접 체험해 보세요</h2><p>가상 제품(스마트 발열 방한 장갑)으로 4단계 진단을 시연합니다.</p><button class="btn btn-light btn-lg" onclick="loadSample();go(1)">샘플 제품으로 시작 →</button></div>
+</section>
+
+<!-- ===== STEPPER ===== -->
+<div id="stepper" class="stepper hidden">
+  <div data-s="1"><b>STEP 1</b>가입·신청 확인</div>
+  <div data-s="2"><b>STEP 2</b>서류 진단·생성</div>
+  <div data-s="3"><b>STEP 3</b>평가 모의 채점</div>
+  <div data-s="4"><b>STEP 4</b>수요군 브리핑</div>
+</div>
+
+<!-- ===== STEP 1 ===== -->
+<section id="v1" class="hidden">
+  <div class="ph"><div><div class="kicker">STEP 1 · ① 신청제품 제안</div><h2>제품 정보와 신청 준비 상태</h2><p>신청은 한국조달연구원(KIP) 공공조달지원센터에서 상시 접수합니다.</p></div>
+  <button class="btn btn-ghost no-print" onclick="loadSample()">샘플 데이터 채우기</button></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>제품 기본 정보</h3><p class="desc">입력한 정보로 이후 단계의 진단과 초안을 만듭니다.</p>
+      <div class="field"><label>기업명</label><input id="f_co" placeholder="예: (주)그린웨어"></div>
+      <div class="field"><label>제품명</label><input id="f_name" placeholder="예: 스마트 발열 방한 장갑"></div>
+      <div class="field"><label>분류</label><select id="f_cat">
+        <option value="">선택</option><option>피복·장구 (의)</option><option>급식·주방 (식)</option><option>생활관·시설 (주)</option><option>훈련·교육</option><option>행정·소프트웨어</option><option>의무·의료</option><option>무기체계 부품</option></select></div>
+      <div class="field"><label>주요 용도·기능</label><textarea id="f_use" placeholder="제품의 용도와 핵심 기능"></textarea></div>
+      <div class="field"><label>적용 기술 (기술성·혁신성)</label><textarea id="f_tech" placeholder="핵심 기술, 특허, 차별점"></textarea></div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>신청 준비 체크</h3><p class="desc">두 항목 모두 완료해야 다음 단계로 진행할 수 있습니다.</p>
+        <label class="check"><input type="checkbox" id="c1" onchange="s1check()"><div><b>공공조달지원센터 기업회원 가입</b><span>한국조달연구원 공공조달지원센터 기업회원 가입 완료</span></div></label>
+        <label class="check"><input type="checkbox" id="c2" onchange="s1check()"><div><b>온라인 신청서 작성 착수</b><span>시범사용 온라인 신청 메뉴 접근 및 신청서 작성 시작</span></div></label>
+        <label class="check"><input type="checkbox" id="c3"><div><b>(선택) 수요자 제안 품목 확인</b><span>공고에 게시된 각 군 수요자 제안 품목 목록 열람</span></div></label>
+      </div>
+      <div class="card" style="background:var(--g50);border-color:var(--g200);box-shadow:none">
+        <h3 style="color:var(--g800)">이 제도는 이런 기업에 맞습니다</h3>
+        <p style="font-size:13px;color:var(--sub);margin-top:6px">장병 생활·훈련·행정·의무에 쓰이는 우수 상용품을 보유한 중소·스타트업. 무기체계 및 이미 시범사용에 채택된 품목은 신청할 수 없습니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="nav"><button class="btn btn-ghost" onclick="go(0)">← 처음으로</button><button id="n1" class="btn btn-primary" onclick="go(2)" disabled>서류 진단으로 →</button></div>
+</section>
+
+<!-- ===== STEP 2 ===== -->
+<section id="v2" class="hidden">
+  <div class="ph"><div><div class="kicker">STEP 2 · ② 서류심사 · 핵심기능 1</div><h2>서류 진단과 군 특화 항목 자동 생성</h2><p>서류심사 미통과의 주요 사유를 제출 전에 미리 걸러냅니다.</p></div></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>필수 서류 첨부</h3><p class="desc">파일 첨부를 누르면 업로드된 것으로 시연합니다.</p>
+      <div class="doclist" id="doclist"></div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="runDiag()">AI 서류 진단 실행</button>
+    </div>
+    <div class="card">
+      <h3>진단 결과</h3><p class="desc">신청 대상 여부 · 필수 서류 구비 · 진위 확인</p>
+      <div id="diag"><p style="color:var(--sub);font-size:14px;padding:30px 0;text-align:center">왼쪽에서 서류를 첨부하고<br>진단을 실행하세요.</p></div>
+    </div>
+  </div>
+  <div class="card" id="gencard">
+    <h3>군 특화 항목 초안 생성</h3><p class="desc">신청서의 군 활용 필요성과 8대 품질·성능 지표(사용자 편의성, 안정성, 효율성, 신뢰성, 내구성, 에너지 절약성, 보안성, 환경친화성) 서술을 초안으로 만듭니다.</p>
+    <button class="btn btn-ghost" onclick="genDocs()">✦ 신청서 군 특화 항목 초안 만들기</button>
+    <div id="gen"></div>
+  </div>
+  <div class="nav"><button class="btn btn-ghost" onclick="go(1)">← 이전</button><button class="btn btn-primary" onclick="go(3)">평가 모의 채점으로 →</button></div>
+</section>
+
+<!-- ===== STEP 3 ===== -->
+<section id="v3" class="hidden">
+  <div class="ph"><div><div class="kicker">STEP 3 · ③ 대면평가 ④ 현장실사 · 핵심기능 2</div><h2>평가 영역 모의 채점</h2><p>영역별 자가진단을 조정하면 예상 등급과 보완점이 바로 바뀝니다.</p></div></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>평가 영역별 자가진단</h3><p class="desc">AI가 제출 서류를 바탕으로 초기값을 제안했습니다. 직접 조정할 수 있습니다.</p>
+      <div id="sliders"></div>
+    </div>
+    <div class="card">
+      <h3>예상 결과</h3><p class="desc">평가등급 환산표 기반 추정치</p>
+      <div class="gauge"><div class="ring" id="ring"><div class="in"><div><b id="grade">-</b><span id="score">-점</span></div></div></div>
+        <div><div id="passmsg"></div><p style="font-size:13px;color:var(--sub);margin-top:6px">대면평가 B등급(70점) 이상이면 현장실사·제품설명회 단계로 진행합니다.</p></div></div>
+      <div class="gtable" id="gtable"></div>
+      <h4 style="font-size:14px;margin:18px 0 6px">AI 보완점</h4>
+      <ul id="tips" style="padding-left:18px;font-size:14px"></ul>
+    </div>
+  </div>
+  <div class="card">
+    <h3>현장실사 대비 · 직접생산 / A/S 증빙 사전 검증</h3><p class="desc">서류상 역량과 현장 상태가 불일치할 위험을 미리 점검합니다.</p>
+    <div id="field"></div>
+  </div>
+  <p class="note"><b>가정 안내</b> 평가 영역(4개)과 등급 점수 구간(AAA 95점 이상 ~ D 55점 미만, B 70점 이상)은 팀 자료 기준 임시값이며 공고문 환산표 원문과 대조가 필요합니다.</p>
+  <div class="nav"><button class="btn btn-ghost" onclick="go(2)">← 이전</button><button class="btn btn-primary" onclick="go(4)">수요군 브리핑으로 →</button></div>
+</section>
+
+<!-- ===== STEP 4 ===== -->
+<section id="v4" class="hidden">
+  <div class="ph"><div><div class="kicker">STEP 4 · ⑤ 소요종합 ⑥ 제품설명회 · 핵심기능 3</div><h2>군 수요자 맞춤형 브리핑</h2><p>홍보용 IR이 아니라, 각 군 수요자가 시범사용 소요를 검토할 수 있는 운용 시나리오 중심 자료입니다.</p></div></div>
+  <div class="card no-print">
+    <div class="grid2">
+      <div class="field"><label>주 대상 수요군</label><select id="b_army" onchange="genBrief()"><option>육군</option><option>해군</option><option>공군</option><option>해병대</option></select></div>
+      <div class="field"><label>운용 환경</label><select id="b_env" onchange="genBrief()"><option>동계 야외 훈련·경계근무</option><option>생활관 일상</option><option>함정·해상 근무</option><option>의무대·응급처치</option><option>행정·사무</option></select></div>
+    </div>
+    <button class="btn btn-primary" onclick="genBrief(true)">✦ 브리핑 자료 생성</button>
+    <button class="btn btn-ghost" onclick="window.print()">인쇄 / PDF 저장</button>
+  </div>
+  <div id="briefOut"></div>
+  <div class="nav"><button class="btn btn-ghost" onclick="go(3)">← 이전</button><button class="btn btn-primary" onclick="finish()">완료 · 리포트 요약</button></div>
+</section>
+
+<!-- ===== DONE ===== -->
+<section id="v5" class="hidden">
+  <div class="hero" style="padding:40px">
+    <span class="eyebrow">준비 완료</span>
+    <h1 style="font-size:30px">신청 준비 리포트</h1>
+    <p id="sumtxt"></p>
+    <div class="cta"><button class="btn btn-light" onclick="go(1)">처음 단계부터 다시 보기</button><button class="btn" style="background:rgba(255,255,255,.12);color:#fff" onclick="toast('컨설턴트 검수 요청이 접수되었습니다 (시연)')">전문 컨설턴트 검수 요청</button></div>
+  </div>
+  <div class="stats" id="sumstats"></div>
+  <p class="note">AI는 초안과 점검을, 전문 컨설턴트는 검수와 발표 코칭을 맡습니다. 본 결과는 예상치이며 실제 심사 결과와 다를 수 있습니다.</p>
+</section>
+</main>
+<footer>MiliPass AI MVP 초안 · 건양대학교 AI 국방의료캠프 · 모든 기업·제품 데이터는 시연용 가상 데이터입니다.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const S={docs:{},diagDone:false};
+const DOCS=[
+ {k:'app',n:'신청서 (본문)',d:'기업·제품 정보, 용도·기능, 적용 기술, 8대 지표 품질·성능',req:true,ic:'📄'},
+ {k:'qc',n:'품질관리계획서 / 인증서·시험성적서',d:'인증서가 없으면 품질관리계획서로 대체',req:true,ic:'🧪'},
+ {k:'xls',n:'신청제품정보 제출양식 (Excel)',d:'물품분류번호, 상세 규격, 생산능력, 납품기간, 단가',req:true,ic:'📊'},
+ {k:'book',n:'제품설명책자 (디렉토리북)',d:'군 수요자용 1~2쪽 요약, 기대효과·A/S 범위',req:true,ic:'📘'},
+ {k:'biz',n:'사업자등록증명원 · 법인등기부등본',d:'자격 증빙',req:true,ic:'🏢'},
+ {k:'tax',n:'국세·지방세 완납증명서',d:'자격 증빙',req:true,ic:'🧾'},
+ {k:'prod',n:'직접생산확인증명서',d:'직접생산 여부 증빙 (현장실사 연계)',req:true,ic:'🏭'},
+ {k:'as',n:'A/S 확약서',d:'A/S·하자보수 계획 증빙',req:true,ic:'🛠️'},
+];
+const AREAS=[
+ {k:'tech',n:'기술성·혁신성',w:25,tip:'적용 기술의 신규성을 특허·인증 번호 등 객관 근거로 제시하세요.'},
+ {k:'qual',n:'품질·성능 (8대 지표)',w:30,tip:'8대 지표 중 내구성·신뢰성을 공인시험 수치로 보강하세요.'},
+ {k:'mil',n:'군 활용성·필요성',w:25,tip:'기존 보급품 대비 개선 효과를 군 운용 상황(훈련, 경계근무 등)으로 구체화하세요.'},
+ {k:'cap',n:'생산·A/S 능력',w:20,tip:'전국 단위 A/S 거점과 납품 소요기간을 명시하세요.'},
+];
+const GR=[['AAA',95],['AA',90],['A',80],['B',70],['C',55],['D',0]];
+let SC={tech:78,qual:72,mil:65,cap:80};
+
+function go(n){
+  for(let i=0;i<=5;i++)$('v'+i).classList.toggle('hidden',i!==n);
+  $('stepper').classList.toggle('hidden',n<1||n>4);
+  document.querySelectorAll('#stepper div').forEach(d=>{const s=+d.dataset.s;d.className=s===n?'active':(s<n?'done':'')});
+  if(n===2)renderDocs();
+  if(n===3){renderSliders();calc();renderField();}
+  if(n===4&&!$('briefOut').innerHTML)genBrief();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)}
+function v(id){return $(id).value.trim()}
+function P(){return{co:v('f_co')||'(주)그린웨어',name:v('f_name')||'스마트 발열 방한 장갑',cat:v('f_cat')||'피복·장구 (의)',use:v('f_use')||'동계 야외 활동 시 손 보온',tech:v('f_tech')||'저전력 탄소섬유 발열체'}}
+
+function loadSample(){
+  $('f_co').value='(주)그린웨어 (가상)';
+  $('f_name').value='스마트 발열 방한 장갑 GW-H1';
+  $('f_cat').value='피복·장구 (의)';
+  $('f_use').value='동계 야외 훈련·경계근무 시 손가락 보온. 3단계 온도 조절, 터치스크린 조작 가능, 사격 시 방아쇠 감각 유지.';
+  $('f_tech').value='저전력 탄소섬유 면상 발열체(특허 출원), 영하 20℃에서 최대 6시간 발열, 생활방수(IPX4).';
+  $('c1').checked=true;$('c2').checked=true;s1check();
+  S.docs={app:1,qc:1,xls:1,book:1,biz:1,tax:1,prod:1};
+  toast('샘플 제품 데이터를 불러왔습니다');
+}
+function s1check(){$('n1').disabled=!($('c1').checked&&$('c2').checked)}
+
+function renderDocs(){
+  $('doclist').innerHTML=DOCS.map(d=>`<div class="doc"><div class="ic">${d.ic}</div><div class="nm">${d.n}<small>${d.d}</small></div>
+  ${S.docs[d.k]?`<span class="pill ok">첨부됨</span>`:`<button class="btn btn-ghost" onclick="S.docs['${d.k}']=1;renderDocs()">파일 첨부</button>`}</div>`).join('');
+}
+function runDiag(){
+  const p=P();
+  $('diag').innerHTML='<div class="loading"><div class="spin"></div>공고문 기준으로 신청 대상과 서류를 대조하는 중…</div>';
+  setTimeout(()=>{
+    const excluded=p.cat==='무기체계 부품';
+    const missing=DOCS.filter(d=>!S.docs[d.k]);
+    const rows=[
+      ['신청 대상 품목 여부','전력지원체계(장병 의식주·훈련·행정·의무) 해당',excluded?['ng','제외 대상']:['ok','대상 해당']],
+      ['신청제외 대상 여부','무기체계 · 이미 시범사용 채택 품목 조회',excluded?['ng','무기체계 해당']:['ok','해당 없음']],
+      ['수요자 제안 품목 해당','공고 수요자 제안 목록과 유사도 비교',['wn','유사 품목 1건 (참고)']],
+      ['필수 서류 구비',missing.length?'누락: '+missing.map(m=>m.n).join(', '):'8종 모두 첨부',missing.length?['ng',missing.length+'건 누락']:['ok','완비']],
+      ['서류 진위·유효기간','발급일 90일 이내, 사업자번호 일치 여부',S.docs.tax?['ok','이상 없음']:['wn','확인 불가']],
+    ];
+    const bad=rows.filter(r=>r[2][0]==='ng').length;
+    $('diag').innerHTML=rows.map(r=>`<div class="res-row"><div class="t">${r[0]}<small>${r[1]}</small></div><span class="pill ${r[2][0]}">${r[2][1]}</span></div>`).join('')+
+    `<div class="note" style="background:${bad?'var(--badbg)':'var(--g100)'}"><b>${bad?'서류심사 통과 위험 '+bad+'건':'서류심사 사전 점검 통과'}</b> · ${bad?'아래 항목을 보완한 뒤 제출하세요.':'군 특화 항목 초안을 만들어 신청서 완성도를 높이세요.'}</div>`;
+    S.diagDone=true;S.missing=missing.length;S.excluded=excluded;
+  },1100);
+}
+function genDocs(){
+  const p=P();
+  $('gen').innerHTML='<div class="loading"><div class="spin"></div>신청서 서식과 8대 지표에 맞춰 초안을 작성하는 중…</div>';
+  setTimeout(()=>{
+    $('gen').innerHTML=`<div class="ai-box"><div class="hd"><i>AI 초안</i> ${p.name} · 신청서 군 특화 항목</div>
+    <h4>군 활용 필요성</h4><p>${p.use} 동계 야외 훈련과 경계근무 중 손 동상·감각 저하는 사격, 통신기 조작 등 임무 수행 능력에 직접 영향을 줍니다. 본 제품은 현 보급 방한장갑의 보온 한계를 보완하여 장병의 동계 임무 지속 시간을 늘리는 것을 목표로 합니다.</p>
+    <h4>적용 기술 (기술성·혁신성)</h4><p>${p.tech}</p>
+    <h4>8대 지표 기반 차별적 품질·성능</h4><ul>
+      <li><b>사용자 편의성</b> 장갑 착용 상태로 3단계 온도 조절, 터치스크린 조작</li>
+      <li><b>안정성</b> 과열 방지 회로, 최고 표면온도 제한</li>
+      <li><b>효율성</b> 저전력 발열체로 1회 충전 최대 6시간</li>
+      <li><b>신뢰성</b> 영하 20℃ 연속 동작 시험 (공인시험성적서 첨부 권장)</li>
+      <li><b>내구성</b> 굴곡 반복 시험 결과 제시 필요 <span class="pill wn">근거 보완</span></li>
+      <li><b>에너지 절약성</b> 저전력 설계, 표준 USB-C 충전</li>
+      <li><b>보안성</b> 무선 통신 기능 없음 (보안 위험 요소 없음)</li>
+      <li><b>환경친화성</b> 교체형 배터리로 폐기물 저감</li></ul>
+    <p style="font-size:12px;color:var(--sub);margin-top:10px">※ 초안입니다. 수치는 기업 보유 시험자료로 확인 후 사용하세요.</p></div>`;
+  },1300);
+}
+
+function renderSliders(){
+  $('sliders').innerHTML=AREAS.map(a=>`<div class="slider"><div class="lb"><span>${a.n} <small>(가중치 ${a.w}%)</small></span><b id="sv_${a.k}">${SC[a.k]}</b></div>
+  <input type="range" min="40" max="100" value="${SC[a.k]}" oninput="SC['${a.k}']=+this.value;$('sv_${a.k}').textContent=this.value;calc()"></div>`).join('');
+}
+function calc(){
+  let s=AREAS.reduce((t,a)=>t+SC[a.k]*a.w/100,0);
+  if(S.missing)s-=Math.min(10,S.missing*2);
+  s=Math.round(s*10)/10;
+  const g=GR.find(x=>s>=x[1])[0];
+  const pass=s>=70;
+  $('grade').textContent=g;$('score').textContent=s+'점';
+  const pct=Math.max(0,Math.min(100,s));
+  $('ring').style.background=`conic-gradient(${pass?'var(--g600)':'#ffc94d'} ${pct*3.6}deg,#1f231e 0)`;
+  $('passmsg').innerHTML=pass?'<span class="pill ok">다음 단계 진행 가능 (B등급 이상)</span>':'<span class="pill ng">B등급 미만 · 보완 필요</span>';
+  $('gtable').innerHTML=GR.map(x=>`<div class="${x[0]===g?'cur':''} ${x[1]>=70?'pass':''}"><b>${x[0]}</b>${x[1]?x[1]+'↑':'55 미만'}</div>`).join('');
+  const weak=[...AREAS].sort((a,b)=>SC[a.k]-SC[b.k]).filter(a=>SC[a.k]<85).slice(0,3);
+  $('tips').innerHTML=(weak.length?weak.map(a=>`<li><b>${a.n}</b> (${SC[a.k]}점) ${a.tip}</li>`).join(''):'<li>모든 영역이 양호합니다. 발표 리허설로 질의응답을 대비하세요.</li>')+(S.missing?`<li><b>서류 누락 ${S.missing}건</b>으로 감점이 반영되었습니다. Step 2에서 보완하세요.</li>`:'');
+  S.score=s;S.grade=g;
+}
+function renderField(){
+  const items=[
+    ['직접생산확인증명서',S.docs.prod?['ok','확인']:['ng','미첨부'],'증명서상 품목과 신청제품 품목 일치'],
+    ['생산설비 현황','',''],
+    ['A/S 확약서',S.docs.as?['ok','확인']:['ng','미첨부'],'A/S 범위, 처리 기간, 거점 명시'],
+    ['생산능력 vs 납품 소요기간',['wn','점검 필요'],'Excel 제출양식의 월 생산능력이 예상 시범사용 물량을 감당하는지'],
+  ];
+  items[1]=['생산설비 현황',['wn','사진 증빙 권장'],'실사 시 설비·공정 사진과 서류 내용 일치 여부'];
+  $('field').innerHTML=items.map(r=>`<div class="res-row"><div class="t">${r[0]}<small>${r[2]}</small></div><span class="pill ${r[1][0]}">${r[1][1]}</span></div>`).join('');
+}
+
+function genBrief(force){
+  const p=P(),army=$('b_army').value,env=$('b_env').value;
+  const render=()=>{
+    const need={'육군':78,'해군':52,'공군':58,'해병대':74}[army]-(env.includes('동계')?0:15);
+    $('briefOut').innerHTML=`<div class="card" style="padding:0;overflow:hidden"><div class="brief" style="border:none">
+    <div class="bh"><small>${army} 수요자용 제품설명 브리핑 · 초안</small><h3>${p.name}</h3><div style="font-size:13px;opacity:.85;margin-top:4px">${p.co} · ${p.cat}</div></div>
+    <div class="bb">
+      <div class="full"><h4>운용 시나리오 · ${env}</h4><div class="scen">
+        <div><b>상황</b>야간 경계근무 2시간, 체감온도 영하 15℃</div>
+        <div><b>현재 문제</b>보급 장갑 착용 시 손가락 감각 저하로 화기·통신기 조작 지연</div>
+        <div><b>제품 적용</b>근무 투입 전 2단계 발열, 근무 중 장갑 벗지 않고 조작</div></div></div>
+      <div><h4>기대효과</h4><ul><li>동계 손 동상 위험 감소</li><li>장갑 착용 상태 장비 조작으로 임무 지연 감소</li><li>장병 만족도 향상 (시범사용 설문으로 검증)</li></ul></div>
+      <div><h4>A/S 범위</h4><ul><li>무상 A/S 1년, 발열체 고장 교환</li><li>부대 일괄 회수·교체 방식 지원</li><li>배터리 소모품 별도 공급</li></ul></div>
+      <div><h4>시범사용 제안</h4><p>1개 대대 · 동계 3개월 · 200켤레 시범 운용 후 만족도와 고장률 평가</p></div>
+      <div><h4>소요 검토 예측 <span class="pill wn">추정</span></h4>
+        <div class="bar"><i style="width:${need}%"></i></div><p style="font-size:13px">${army} 소요 반영 가능성 <b>${need}%</b> · ${need>=70?'높음':need>=55?'보통':'낮음'}</p>
+        <p style="font-size:12px;color:var(--sub)">운용 환경 적합도와 유사 품목 수요 기준 추정</p></div>
+    </div></div></div>`;
+    S.need=need;
+  };
+  if(force){$('briefOut').innerHTML='<div class="card"><div class="loading"><div class="spin"></div>군 수요자 관점으로 브리핑을 구성하는 중…</div></div>';setTimeout(render,1200)}
+  else render();
+}
+function finish(){
+  const p=P();
+  if(S.score==null)calc();
+  $('sumtxt').textContent=`${p.name}의 시범사용 신청 준비 상태를 정리했습니다. 결과는 예상치이며, 전문 컨설턴트 검수를 거쳐 제출하는 것을 권장합니다.`;
+  $('sumstats').innerHTML=`<div class="stat"><b>${S.excluded?'제외 대상':(S.missing?S.missing+'건 누락':'통과')}</b><span>Step 2 서류심사 사전 점검</span></div>
+  <div class="stat"><b>${S.grade} · ${S.score}점</b><span>Step 3 대면평가 예상 등급</span></div>
+  <div class="stat"><b>${S.need??'-'}%</b><span>Step 4 ${$('b_army').value} 소요 반영 가능성 (추정)</span></div>`;
+  go(5);
+}
+</script>
+
+<script>
+function tab(b,id){document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('.tabp').forEach(function(x){x.classList.toggle('on',x.id===id)})}
+(function(){
+  var intro=document.getElementById('intro'); if(!intro) return;
+  var cv=document.getElementById('gl'),caps=[].slice.call(intro.querySelectorAll('.cap')),pls=[].slice.call(intro.querySelectorAll('.pl')),
+      lis=[].slice.call(intro.querySelectorAll('.chk li')),chk=intro.querySelector('.chk'),cnt=document.getElementById('cnt'),hint=document.getElementById('hint');
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cl=function(x){return Math.max(0,Math.min(1,x))},ss=function(a,b,x){x=cl((x-a)/(b-a));return x*x*(3-2*x)},lerp=function(a,b,t){return a+(b-a)*t};
+  var R,sc,cam,gate,glow,beam,cards=[],N=40,tm=0,cur=0,mx=0,my=0,ready=false,FONT='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+  var LAB=['신청서','품질관리계획서','제출양식','제품설명책자','사업자등록','납세증명서','직접생산확인','A/S 확약서'],RSN=['대상 제외','기채택 품목','서류 미제출'];
+  function fallback(){intro.classList.add('static');caps.forEach(function(c){c.classList.add('on')})}
+  function tex(lab,ok,rsn){
+    var c=document.createElement('canvas');c.width=256;c.height=340;var x=c.getContext('2d'),col=ok?'#39ff14':'#ff6b6b';
+    x.fillStyle=ok?'#0a150a':'#190b0b';x.fillRect(0,0,256,340);x.strokeStyle=col;x.lineWidth=8;x.strokeRect(4,4,248,332);
+    x.fillStyle=col;x.textAlign='center';x.font='bold 30px '+FONT;x.fillText(lab,128,66);
+    x.fillStyle='rgba(255,255,255,.22)';for(var i=0;i<6;i++)x.fillRect(28,104+i*26,i%3==2?120:200,10);
+    x.fillStyle=col;x.font='bold 28px '+FONT;x.fillText(ok?'✓ 확인':'✕ '+rsn,128,300);
+    return new THREE.CanvasTexture(c);
+  }
+  try{
+    if(reduce||!window.THREE) throw 0;
+    R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    sc=new THREE.Scene();cam=new THREE.PerspectiveCamera(50,1,.1,100);
+    var GREEN=new THREE.Color(0x39ff14);
+    var grid=new THREE.GridHelper(48,48,0x39ff14,0x12330d);grid.position.y=-3.3;grid.material.transparent=true;grid.material.opacity=.4;sc.add(grid);
+    gate=new THREE.Group();sc.add(gate);
+    [1.25,1.75,2.3].forEach(function(r,i){var m=new THREE.Mesh(new THREE.TorusGeometry(r,.05-i*.01,12,120),new THREE.MeshBasicMaterial({color:0x39ff14,transparent:true,opacity:1-i*.22}));m.userData.i=i;gate.add(m)});
+    glow=new THREE.Mesh(new THREE.CircleGeometry(1.2,48),new THREE.MeshBasicMaterial({color:0x39ff14,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false}));gate.add(glow);
+    var sg=document.createElement('canvas');sg.width=512;sg.height=96;var sx=sg.getContext('2d');sx.fillStyle='#39ff14';sx.textAlign='center';sx.font='bold 54px '+FONT;sx.shadowColor='#39ff14';sx.shadowBlur=18;sx.fillText('MILIPASS 관문',256,66);
+    var sign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.49),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sg),transparent:true,depthWrite:false}));sign.position.y=2.85;gate.add(sign);
+    beam=new THREE.Mesh(new THREE.PlaneGeometry(5.4,.06),new THREE.MeshBasicMaterial({color:0xb6ff9e,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));beam.position.z=.5;sc.add(beam);
+    var GT=LAB.map(function(l){return tex(l,true)}),PG=new THREE.PlaneGeometry(.9,1.2);
+    for(var j=0;j<N;j++){
+      var red=j<13,li=j%8,g=new THREE.Group(),mg=new THREE.MeshBasicMaterial({map:GT[li],transparent:true,side:THREE.DoubleSide,depthWrite:false}),mr=null;
+      var pg=new THREE.Mesh(PG,mg);g.add(pg);
+      if(red){mr=new THREE.MeshBasicMaterial({map:tex(LAB[li],false,RSN[j%3]),transparent:true,side:THREE.DoubleSide,depthWrite:false});var pr=new THREE.Mesh(PG,mr);pr.position.z=.004;g.add(pr)}
+      sc.add(g);var rr=.8*Math.sqrt((j+.5)/N),a=j*2.39996;
+      cards.push({g:g,mg:mg,mr:mr,red:red,d:(j/N)*.35,s:new THREE.Vector3((Math.random()-.5)*12,(Math.random()-.5)*6,(Math.random()-.5)*6),l:[rr*Math.cos(a),rr*Math.sin(a)],rot:[Math.random()*3,Math.random()*3,Math.random()*3],ph:Math.random()*6});
+    }
+    ready=true;
+  }catch(e){fallback()}
+  function size(){if(!ready)return;var w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  addEventListener('resize',size);size();
+  addEventListener('pointermove',function(e){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+  [.08,.38,.7,.96].forEach(function(p,k){pls[k].addEventListener('click',function(){var t=intro.offsetHeight-innerHeight;scrollTo({top:scrollY+intro.getBoundingClientRect().top+t*p,behavior:'smooth'})})});
+  function frame(){
+    requestAnimationFrame(frame);
+    var rc=intro.getBoundingClientRect(),total=intro.offsetHeight-innerHeight;
+    if(total<=0||rc.bottom<0||rc.top>innerHeight)return;
+    cur+=(cl(-rc.top/total)-cur)*.09;var p=cur;tm+=.016;
+    var w=ss(.55,.85,p),gs=.65+1.05*w;
+    gate.scale.setScalar(gs);gate.rotation.y=Math.sin(tm*.4)*.14+mx*.5;gate.rotation.x=my*.3;
+    gate.children.forEach(function(m){if(m.userData.i===undefined)return;m.position.z=-m.userData.i*(.35+.5*w);m.rotation.z+=.003*(m.userData.i+1)*(1+w*3)});
+    glow.material.opacity=.05+.1*w+.7*ss(.88,1,p);
+    var sa=ss(.56,.6,p)*(1-ss(.72,.76,p));beam.material.opacity=.85*sa;beam.position.y=Math.sin(tm*3)*2.1*gs;beam.scale.x=gs;
+    var tt=cl((p-.2)/.6),conf=ss(.62,.72,p),hold=ss(.3,.45,p)*(1-ss(.66,.78,p));
+    cards.forEach(function(c){
+      var u=cl((tt-c.d)/.65);
+      if(c.red){if(p<.62)u=Math.min(u,.46);else u=Math.max(Math.min(u,.46),.46+.54*Math.pow(cl((p-.66)/.3),1.1))}
+      var k0=ss(0,.5,u),h=c.red?hold:0,sx=c.s.x+Math.sin(tm*.5+c.ph)*.18,sy=c.s.y+Math.cos(tm*.45+c.ph)*.18;
+      c.g.position.set(lerp(sx,c.l[0]*gs*(1+2.2*h),k0),lerp(sy,c.l[1]*gs*(1+2.2*h)-.6*h,k0),u<.5?lerp(c.s.z,1.3,ss(0,.5,u)):lerp(1.3,-18,Math.pow((u-.5)/.5,1.2)));
+      var k=1-k0;c.g.rotation.set(c.rot[0]*k+tm*.15*k,c.rot[1]*k,c.rot[2]*k);c.g.scale.setScalar(lerp(.8,.36,k0));
+      if(c.red){c.mr.opacity=1-conf;c.mg.opacity=conf}
+    });
+    var f=ss(.85,1,p);cam.position.set(mx*1.2*(1-f),.4-my*.8*(1-f),lerp(9,1.1,f));cam.lookAt(0,0,-3);
+    R.render(sc,cam);
+    var i=p<.25?0:p<.55?1:p<.85?2:3,n=0;
+    caps.forEach(function(c,k){c.classList.toggle('on',k===i)});pls.forEach(function(c,k){c.classList.toggle('on',k===i)});
+    lis.forEach(function(l,k){var on=p>.58+k*.02;l.classList.toggle('on',on);if(on)n++});
+    cnt.textContent=n+'/8';chk.classList.toggle('show',p>.45&&p<.96);hint.style.opacity=p>.04?0:1;
+  }
+  if(ready)frame();
+})();
+</script>
+</body>
+</html>
